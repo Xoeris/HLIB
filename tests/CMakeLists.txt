@@ -1,0 +1,15 @@
+add_executable(test_hlib_abi test_abi.c)
+target_link_libraries(test_hlib_abi PRIVATE HLIB::C)
+add_test(NAME HLIBAbiVersion COMMAND test_hlib_abi)
+
+if(TARGET HLIB::EditorC)
+  add_executable(test_hlib_editor_abi test_editor_abi.c)
+  target_link_libraries(test_hlib_editor_abi PRIVATE HLIB::EditorC)
+  add_test(NAME HLIBEditorAbi COMMAND test_hlib_editor_abi)
+endif()
+
+if(TARGET HLIB::ImagingC)
+  add_executable(test_hlib_imaging_abi test_imaging_abi.c)
+  target_link_libraries(test_hlib_imaging_abi PRIVATE HLIB::ImagingC)
+  add_test(NAME HLIBImagingAbi COMMAND test_hlib_imaging_abi)
+endif()

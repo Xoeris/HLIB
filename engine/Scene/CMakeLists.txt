@@ -1,0 +1,3 @@
+add_library(HLIBEngineScene STATIC src/Scene.cpp)
+target_include_directories(HLIBEngineScene PUBLIC include)
+target_link_libraries(HLIBEngineScene PUBLIC HLIBEngineCore)

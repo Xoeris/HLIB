@@ -1,0 +1,7 @@
+add_library(HLIBEngineAPI STATIC src/API.cpp)
+target_include_directories(HLIBEngineAPI PUBLIC include)
+target_link_libraries(HLIBEngineAPI PUBLIC HLIBEngineCore PRIVATE HLIBEngineRHI HLIBEngineShaders)
+if(HLIB_ENGINE_SDL)
+  target_compile_definitions(HLIBEngineAPI PRIVATE HAPI_HAVE_SDL=1)
+  target_link_libraries(HLIBEngineAPI PRIVATE SDL3::SDL3)
+endif()

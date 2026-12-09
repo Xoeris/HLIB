@@ -1,0 +1,6 @@
+add_library(HLIBEngineShaders STATIC src/Frontend.cpp src/Sema.cpp src/Codegen.cpp src/Spirv.cpp src/Compiler.cpp)
+target_include_directories(HLIBEngineShaders PUBLIC include)
+if(TARGET glslang::glslang)
+  target_compile_definitions(HLIBEngineShaders PRIVATE SHADERS_HAVE_GLSLANG=1)
+  target_link_libraries(HLIBEngineShaders PRIVATE glslang::glslang glslang::SPIRV glslang::glslang-default-resource-limits)
+endif()

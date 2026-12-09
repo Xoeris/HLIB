@@ -1,0 +1,53 @@
+// Prototype 001 building material: directional light, procedural facade windows; LOW_DETAIL is the far-LOD variant.
+shader Building
+{
+    properties
+    {
+        float4x4 ViewProj;
+        float4x4 Model;
+        color BaseColor = float4(0.78, 0.74, 0.68, 1.0);
+        float3 LightDir = float3(0.45, 0.8, 0.35);
+        float WindowGlow = 0.0;
+        texture2D Detail;      // tiling surface detail: paving on the ground, weathering on walls
+    }
+
+    attributes { float3 position; float3 normal; }
+    varyings   { float3 normal; float3 world; }
+
+    const float AMBIENT = 0.28;
+    const float FLOOR = 3.2;   // metres per storey; windows repeat once per storey and per 3.2 m of wall
+
+    // 1 inside a window pane, 0 on the wall between windows
+    fn windowMask(float2 f) -> float
+    {
+        let c = fract(f);
+        return step(0.18, c.x) * step(c.x, 0.82) * step(0.28, c.y) * step(c.y, 0.86);
+    }
+
+    vertex
+    {
+        let world = Model * float4(attr.position, 1.0);
+        vary.normal = (Model * float4(attr.normal, 0.0)).xyz;
+        vary.world = world.xyz;
+        return ViewProj * world;
+    }
+
+    fragment
+    {
+        let n = normalize(vary.normal);
+        let diffuse = max(dot(n, normalize(LightDir)), 0.0);
+        // world-space mapping: ground uses x/z, walls use (along-wall, height), one texture repeat per 8 m
+        let wallAlong = mix(vary.world.x, vary.world.z, step(0.5, abs(n.x)));
+        let detailUv = mix(float2(wallAlong, vary.world.y), vary.world.xz, step(0.5, abs(n.y))) / 8.0;
+        let detail = sample(Detail, detailUv).rgb;
+        var c = BaseColor.rgb * detail * (AMBIENT + diffuse * (1.0 - AMBIENT));
+#ifndef LOW_DETAIL
+        let wall = step(abs(n.y), 0.5);
+        // facade coordinates in world space: along the wall (x or z, whichever the wall faces across) and up
+        let facade = float2(wallAlong, vary.world.y) / FLOOR;
+        let glass = float3(0.12, 0.18, 0.26) + float3(1.0, 0.78, 0.4) * WindowGlow;
+        c = mix(c, glass * (0.6 + 0.4 * diffuse), windowMask(facade) * wall);
+#endif
+        return float4(c, 1.0);
+    }
+}

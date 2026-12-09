@@ -1,0 +1,32 @@
+// Prototype 001 / conformance shader: vertex colours, a property block, a helper function and a variant.
+shader Triangle
+{
+    properties
+    {
+        color Tint = float4(1.0);
+        float Brightness = 1.0;
+    }
+
+    attributes { float2 position; float3 color; }
+    varyings   { float3 color; }
+
+    fn luminance(float3 c) -> float
+    {
+        return dot(c, float3(0.2126, 0.7152, 0.0722));
+    }
+
+    vertex
+    {
+        vary.color = attr.color;
+        return float4(attr.position, 0.0, 1.0);
+    }
+
+    fragment
+    {
+        var c = vary.color * Brightness;
+#ifdef GRAYSCALE
+        c = float3(luminance(c));
+#endif
+        return float4(c, 1.0) * Tint;
+    }
+}
