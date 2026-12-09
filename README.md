@@ -158,6 +158,166 @@ matching destroy call, no exceptions and no STL types crossing the boundary. `hl
 the library was built with, and `HLIB_ABI_VERSION` records the version a caller was compiled against; `hlib_editor_create`
 refuses a mismatch. Bindings sit on top: `bindings/jni` (Java), `bindings/dotnet` (P/Invoke) and `bindings/rust`.
 
+## Architecture and flows
+
+The diagrams follow the code under `engine/`, `codeeditor*`, `imaging/` and `bindings/c`.
+
+### Module dependencies
+
+```mermaid
+flowchart TD
+    Core["Engine Core: Result, logging, math, Memory, Threading, Json"] --> Sh["Shaders: HSL compiler"]
+    Core --> RHI["RHI: Vulkan 1.0 and OpenGL ES 3.0"]
+    Core --> Sc["Scene: entities and components"]
+    Sh --> API["API: Application, materials, handles"]
+    RHI --> API
+    Sc --> API
+    Core --> Rend
+    Sh --> Rend["Rendering: viewport, native scene, Edit Mode mesh code"]
+    RHI --> Rend
+    Sc --> Rend
+    CE["CodeEditor core: Document, Features, EditorView"] --> ABI
+    Lsp["CodeEditor Lsp, optional"] --> ABI
+    Xesc["CodeEditor Xesc, optional"] --> ABI
+    Ele["CodeEditor Electric, optional"] --> ABI
+    Img["Imaging: Composition, Timeline, compositor"] --> ABI
+    ABI["bindings/c: C ABI, opaque handles, status codes"] --> Jni["JNI, Java"]
+    ABI --> Dn["P/Invoke, .NET"]
+    ABI --> Rs["Rust"]
+```
+
+The editor core does not depend on the three optional modules. The imaging module is the compositor behind HIMAGINE and has its own C header, `hlib_imaging.h`.
+
+### HSL compile pipeline
+
+```mermaid
+flowchart TD
+    Src["HSL source and CompileOptions"] --> Pre["Preprocess: #ifdef with options.defines"]
+    Pre --> Lex["Lex into tokens"]
+    Lex --> E1{"Errors?"}
+    E1 -->|yes| Out
+    E1 -->|no| Parse["Parse into a ShaderAST, resync after a bad statement to collect more errors"]
+    Parse --> E2{"Errors?"}
+    E2 -->|yes| Out
+    E2 -->|no| Sema["Semantic analysis, typed"]
+    Sema --> Prof["CheckProfile: textures, attributes and varying slots within Basic, Standard or Advanced"]
+    Prof --> E3{"Errors?"}
+    E3 -->|yes| Out
+    E3 -->|no| Es["Generate GLSL ES 3.00, build reflection"]
+    Es --> Vk["Generate GLSL 450"]
+    Vk --> Sp{"options.spirv?"}
+    Sp -->|yes| Gl["glslang: vertex and fragment to SPIR-V"]
+    Sp -->|no| Out
+    Gl -->|"not built with glslang, or failed"| Err["Error diagnostic, no silent fallback"]
+    Gl --> Out
+    Err --> Out
+    Out["CompiledShader: ok flag, diagnostics, GLSL, SPIR-V, reflection"]
+```
+
+### Choosing a graphics backend
+
+```mermaid
+flowchart TD
+    A["CreateDevice(backend, options)"] --> B{"HENGINE_BACKEND set?"}
+    B -->|"vulkan or gles"| C["Use that backend"]
+    B -->|no| D{"backend is Automatic?"}
+    C --> E["CreateOne"]
+    D -->|no| E
+    D -->|yes| F["For each compiled backend, in preference order"]
+    F --> G{"Device created?"}
+    G -->|yes| H["Log the choice and return it"]
+    G -->|no| I["Log a warning with the reason, try the next"]
+    I --> F
+    F -->|"none left"| J["NotSupported error listing every reason"]
+```
+
+### Scene storage and culling
+
+```mermaid
+flowchart TD
+    A["Create entity"] --> B["Slot index plus 12-bit generation packed in the handle, 0 is null"]
+    B --> C["Add components: name, id, transform, mesh renderer, camera, light"]
+    C --> D[("Sparse set per component type: slot to dense position, packed array")]
+    E["Destroy entity"] --> F["Generation bumps, old handles no longer match"]
+    G["World matrix"] --> H["Walk the parent chain, no transform counts as identity"]
+    I["View-projection matrix"] --> J["Six frustum planes from matrix row sums and differences, normalized"]
+    J --> K["For each entity: world sphere from a unit local box"]
+    K --> L{"Fully behind any plane?"}
+    L -->|yes| M["Skip it"]
+    L -->|no| N["Draw it"]
+    O["Save"] --> P[".hscene versioned JSON, .hzproj can be imported"]
+```
+
+### Code editor: edit and draw
+
+```mermaid
+sequenceDiagram
+    participant H as Host application
+    participant A as C ABI
+    participant D as Document
+    participant V as EditorView
+    H->>A: hlib_editor_create(abi_version)
+    alt major version differs
+        A-->>H: error, no handle
+    else
+        A-->>H: handle
+    end
+    H->>A: set_language, set_text
+    H->>A: set_selection, insert
+    A->>D: CommitUndo, snapshot of text and selection, depth 200
+    A->>D: replace the selection and rebuild the line-start table
+    H->>A: hlib_editor_render(callbacks: draw_rect, draw_run, measure_text)
+    A->>V: Render(renderer, width, height, lineHeight)
+    loop visible lines from the scroll line
+        V->>D: line view
+        V->>V: TokenizeLine for the language
+        V->>H: draw_rect for the background once, then draw_run per token, measure_text for x
+    end
+    H->>A: undo
+    A->>D: pop the snapshot, push the current state onto redo
+    H->>A: hlib_editor_destroy
+```
+
+### Local model generation
+
+```mermaid
+flowchart TD
+    L["Load model file: header, tokenizer JSON, Safetensors block"] --> T["Byte-level BPE tokenizer and float32 weights"]
+    G["Generate(prompt, callback, maxTokens, temperature, topP)"] --> E["Encode the prompt, crop to the context window minus maxTokens"]
+    E --> S["Step"]
+    S --> F["Forward pass: attention and softmax, logits for the last position"]
+    F --> Sm["Sample: top-k 40, top-p, temperature, repetition penalty 1.2"]
+    Sm --> Q{"End token or a stop string such as User: or the end-of-text marker?"}
+    Q -->|yes| Done["Flush the pending text"]
+    Q -->|no| Cb["Decode one piece and call the host callback"]
+    Cb --> N{"maxTokens reached?"}
+    N -->|no| S
+    N -->|yes| Done
+```
+
+### Imaging composition
+
+```mermaid
+flowchart TD
+    A["hlib_imaging_create(width, height, fps)"] --> B["add_track: Video, Audio, Text, Effect, Adjustment"]
+    B --> C["add_clip: start, duration, name, uri, accent colour"]
+    C --> D["split_clip returns the id of the right half"]
+    C --> K["set_keyframe by property name with an easing: Linear, EaseIn, EaseOut, EaseInOut, Bezier"]
+    C --> G["set_grade per clip"]
+    R["render_frame(time, width, height, buffer)"] --> P["RenderPreviewFrame"]
+    P --> Pr["For each clip covering the time: EvaluateProperty with easing between keyframes"]
+    Pr --> Gr["ApplyColorGrade, then blend into the RGBA buffer"]
+    X["export_json"] --> J["Composition as JSON"]
+```
+
+### How a host uses it
+
+```mermaid
+flowchart LR
+    U1["Editor host"] --> C1["Create an editor handle, check the ABI version"] --> C2["Feed text and keys"] --> C3["Pass three drawing callbacks to render"] --> C4["Optional: LSP payloads, Xesc tokens, Electric pixels"]
+    U2["Engine host"] --> E1["Compile HSL with hslc or Compile"] --> E2["Create the RHI device"] --> E3["Build a scene, cull, draw"]
+```
+
 ## Platform status
 
 | Target | Engine | CodeEditor | Evidence |
