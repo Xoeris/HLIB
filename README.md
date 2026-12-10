@@ -51,6 +51,7 @@ HLIB does not open windows, load fonts or own a render loop. The host applicatio
 | Module | C++ namespace | .NET namespace | CMake option | Default |
 |---|---|---|---|---|
 | Engine | `HLIB::Engine` | `HLIB.Engine` | `HLIB_BUILD_ENGINE` | on |
+| Audio (resample, mix, limit, peaks; Android JNI) | `HLIB::Audio` | none | `HLIB_BUILD_AUDIO` | on |
 | CodeEditor core | `HLIB::CodeEditor` | `HLIB.CodeEditor` | `HLIB_BUILD_CODEEDITOR` | on |
 | CodeEditor LSP | `HLIB::CodeEditor::Lsp` | `HLIB.CodeEditor.Lsp` | `HLIB_BUILD_CODEEDITOR_LSP` | off |
 | CodeEditor Xesc | `HLIB::CodeEditor::Xesc` | `HLIB.CodeEditor.Xesc` | `HLIB_BUILD_CODEEDITOR_XESC` | off |
