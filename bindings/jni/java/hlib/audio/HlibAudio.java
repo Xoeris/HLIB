@@ -1,6 +1,6 @@
 package hlib.audio;
 
-/** HLIB.Audio: resampling to the 48 kHz stereo mix format, mixing, limiting and peaks. */
+/** HLIB.Audio: resampling to the 48 kHz stereo mix format, time stretching, mixing, limiting and peaks. */
 public final class HlibAudio {
     public static final int MIX_RATE = 48000;
     public static final int MIX_CHANNELS = 2;
@@ -35,6 +35,30 @@ public final class HlibAudio {
         }
     }
 
+    /** Changes the speed of mix-format sound without changing its pitch. */
+    public static final class Stretcher implements AutoCloseable {
+        private long handle;
+
+        /** @param speed 2 plays twice as fast, 0.5 half as fast */
+        public Stretcher(float speed) {
+            handle = nativeStretcherCreate(speed);
+        }
+
+        /** Takes the first {@code samples} values of {@code in}; returns the output that is ready, possibly none. */
+        public short[] process(short[] in, int samples) {
+            if (handle == 0L) throw new IllegalStateException("Stretcher is closed");
+            return nativeStretcherProcess(handle, in, samples);
+        }
+
+        @Override
+        public void close() {
+            if (handle != 0L) {
+                nativeStretcherDestroy(handle);
+                handle = 0L;
+            }
+        }
+    }
+
     /** Adds {@code count} samples from {@code src} onto {@code bus}, scaled by {@code gain}. */
     public static void mixAdd(float[] bus, int busOffset, short[] src, int srcOffset, int count, float gain) {
         nativeMixAdd(bus, busOffset, src, srcOffset, count, gain);
@@ -53,6 +77,9 @@ public final class HlibAudio {
     private static native long nativeResamplerCreate(int sampleRate, int channels);
     private static native void nativeResamplerDestroy(long handle);
     private static native short[] nativeResamplerProcess(long handle, short[] in, int samples);
+    private static native long nativeStretcherCreate(float speed);
+    private static native void nativeStretcherDestroy(long handle);
+    private static native short[] nativeStretcherProcess(long handle, short[] in, int samples);
     private static native void nativeMixAdd(float[] bus, int busOffset, short[] src, int srcOffset, int count, float gain);
     private static native void nativeLimit(float[] bus, short[] out, int count);
     private static native float nativePeak(short[] src, int offset, int count);

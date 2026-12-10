@@ -4,11 +4,18 @@
 #include <vector>
 
 #include "HLIB/Audio/Pcm.hpp"
+#include "HLIB/Audio/TimeStretch.hpp"
 
 namespace {
 struct Handle {
     HLIB::Audio::Resampler resampler;
     int channels;
+    std::vector<std::int16_t> in;
+    std::vector<std::int16_t> out;
+};
+
+struct Stretch {
+    HLIB::Audio::TimeStretcher stretcher;
     std::vector<std::int16_t> in;
     std::vector<std::int16_t> out;
 };
@@ -37,6 +44,28 @@ JNIEXPORT jshortArray JNICALL Java_hlib_audio_HlibAudio_nativeResamplerProcess(J
     env->GetShortArrayRegion(in, 0, samples, reinterpret_cast<jshort*>(h->in.data()));
     h->out.clear();
     h->resampler.process(h->in.data(), static_cast<std::size_t>(samples / h->channels), h->out);
+    const auto size = static_cast<jsize>(h->out.size());
+    jshortArray result = env->NewShortArray(size);
+    if (result) env->SetShortArrayRegion(result, 0, size, reinterpret_cast<const jshort*>(h->out.data()));
+    return result;
+}
+
+JNIEXPORT jlong JNICALL Java_hlib_audio_HlibAudio_nativeStretcherCreate(JNIEnv*, jclass, jfloat speed) {
+    return reinterpret_cast<jlong>(new Stretch{HLIB::Audio::TimeStretcher(speed), {}, {}});
+}
+
+JNIEXPORT void JNICALL Java_hlib_audio_HlibAudio_nativeStretcherDestroy(JNIEnv*, jclass, jlong handle) {
+    delete reinterpret_cast<Stretch*>(handle);
+}
+
+JNIEXPORT jshortArray JNICALL Java_hlib_audio_HlibAudio_nativeStretcherProcess(JNIEnv* env, jclass, jlong handle,
+                                                                               jshortArray in, jint samples) {
+    auto* h = reinterpret_cast<Stretch*>(handle);
+    if (!h || !inRange(env, in, 0, samples)) return env->NewShortArray(0);
+    h->in.resize(static_cast<std::size_t>(samples));
+    env->GetShortArrayRegion(in, 0, samples, reinterpret_cast<jshort*>(h->in.data()));
+    h->out.clear();
+    h->stretcher.process(h->in.data(), static_cast<std::size_t>(samples / 2), h->out);
     const auto size = static_cast<jsize>(h->out.size());
     jshortArray result = env->NewShortArray(size);
     if (result) env->SetShortArrayRegion(result, 0, size, reinterpret_cast<const jshort*>(h->out.data()));
