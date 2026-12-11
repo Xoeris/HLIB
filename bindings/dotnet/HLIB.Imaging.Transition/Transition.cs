@@ -5,7 +5,7 @@ namespace HLIB.Imaging;
 /// <summary>HLIB.Imaging.Transition: video and layer transitions, shared with Android.</summary>
 public static class Transition
 {
-    public const int None = 0, Fade = 1, Slide = 2, Blur = 3, Zoom = 4, Blackhole = 5;
+    public const int None = 0, Fade = 1, Slide = 2, Blur = 3, Zoom = 4, Blackhole = 5, Slicer = 6;
     public const int RoleNone = 0, RoleBetween = 1, RoleIn = 2, RoleOut = 3, RoleBetweenNext = 4;
     public const int UniformCount = 10;
 
