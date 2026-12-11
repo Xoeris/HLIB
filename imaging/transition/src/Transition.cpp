@@ -112,6 +112,7 @@ vec4 blackhole(vec2 p) {
     return vec4(out_rgb, out_a) + pass1 * (1.0 - out_a);
 }
 
+@SLICER@
 vec4 shade(vec2 p) {
     vec2 uv = p / uSize;
     float k = uProgress;
@@ -132,9 +133,23 @@ vec4 shade(vec2 p) {
         vec2 b = (uv - 0.5) / (0.4 + 0.6 * k) + 0.5;
         return fromAt(a) * (1.0 - k) + toAt(clamp(b, 0.0, 1.0)) * inside(b) * k;
     }
-    return blackhole(p);
+    if (uEffect < 5.5) {
+        return blackhole(p);
+    }
+    return slicer(p);
 }
 )";
+
+const char *const SLICER =
+#include "Slicer.inc"
+    ;
+
+std::string body() {
+    std::string source = BODY;
+    const std::string marker = "@SLICER@";
+    source.replace(source.find(marker), marker.size(), SLICER);
+    return source;
+}
 
 float smooth01(float t) { return t * t * (3.0f - 2.0f * t); }
 float clamp01(float t) { return std::min(1.0f, std::max(0.0f, t)); }
@@ -151,21 +166,21 @@ const char *hlib_transition_glsl(void) {
         "uniform sampler2D uTo;\n"
         "vec4 fromAt(vec2 uv) { return texture2D(uFrom, vec2(uv.x, 1.0 - uv.y)); }\n"
         "vec4 toAt(vec2 uv) { return texture2D(uTo, vec2(uv.x, 1.0 - uv.y)); }\n")
-        + BODY + "void main() { gl_FragColor = shade(vec2(vUv.x, 1.0 - vUv.y) * uSize); }\n";
+        + body() + "void main() { gl_FragColor = shade(vec2(vUv.x, 1.0 - vUv.y) * uSize); }\n";
     return source.c_str();
 }
 
 const char *hlib_transition_sksl(void) {
     // fromAt/toAt use uSize, so they go right after BODY's uniforms.
     static const std::string source = [] {
-        std::string body = BODY;
+        std::string text = body();
         const std::string marker = "uniform vec3 uTint;\n";
-        body.insert(body.find(marker) + marker.size(),
+        text.insert(text.find(marker) + marker.size(),
                     "uniform shader uFrom;\n"
                     "uniform shader uTo;\n"
                     "vec4 fromAt(vec2 uv) { return vec4(uFrom.eval(uv * uSize)); }\n"
                     "vec4 toAt(vec2 uv) { return vec4(uTo.eval(uv * uSize)); }\n");
-        return body + "half4 main(float2 coord) { return half4(shade(coord)); }\n";
+        return text + "half4 main(float2 coord) { return half4(shade(coord)); }\n";
     }();
     return source.c_str();
 }
@@ -187,20 +202,21 @@ const char *hlib_transition_sksl_for(int effect) {
             "    vec2 a = (uv - 0.5) / (1.0 + 0.6 * uProgress) + 0.5;\n"
             "    vec2 b = (uv - 0.5) / (0.4 + 0.6 * uProgress) + 0.5;\n"
             "    return fromAt(a) * (1.0 - uProgress) + toAt(clamp(b, 0.0, 1.0)) * inside(b) * uProgress;\n",
-            "    return blackhole(p);\n"};
-        std::array<std::string, 5> result;
-        for (int i = 0; i < 5; i++) {
+            "    return blackhole(p);\n",
+            "    return slicer(p);\n"};
+        std::array<std::string, HLIB_FX_SLICER> result;
+        for (int i = 0; i < HLIB_FX_SLICER; i++) {
             result[i] = head + "vec4 shade(vec2 p) {\n" + calls[i] + "}\n"
                         "half4 main(float2 coord) { return half4(shade(coord)); }\n";
         }
         return result;
     }();
-    return sources[std::min<int>(HLIB_FX_BLACKHOLE, std::max<int>(HLIB_FX_FADE, effect)) - 1].c_str();
+    return sources[std::min<int>(HLIB_FX_SLICER, std::max<int>(HLIB_FX_FADE, effect)) - 1].c_str();
 }
 
 int hlib_transition_default_ms(int effect) {
-    // Voltrix: the blackhole grows from 0.077 s to 1.36 s.
-    return effect == HLIB_FX_BLACKHOLE ? 1283 : effect == HLIB_FX_NONE ? 0 : 700;
+    // Voltrix: the blackhole grows from 0.077 s to 1.36 s, and the slicer lasts 64 frames at 60 fps.
+    return effect == HLIB_FX_SLICER ? 1067 : effect == HLIB_FX_BLACKHOLE ? 1283 : effect == HLIB_FX_NONE ? 0 : 700;
 }
 
 void hlib_transition_uniforms(int effect, float progress, float width, float height, float out[HLIB_FX_UNIFORMS]) {
@@ -214,7 +230,7 @@ void hlib_transition_uniforms(int effect, float progress, float width, float hei
     const float inner = clamp01((t - 0.016f) / 0.22f);
     const float phase = t < 0.016f ? 0.0f : 1.0f - std::pow(1.0f - inner, 2.2f);
     out[0] = static_cast<float>(effect);
-    out[1] = smooth01(u);
+    out[1] = effect == HLIB_FX_SLICER ? u : smooth01(u); // the slicer has its own keyframes
     out[2] = radius * half_diag;
     out[3] = phase;
     out[4] = twist;
@@ -232,8 +248,10 @@ int hlib_transition_at(long long offset_ms, long long length_ms, int between, lo
     *progress = 0.0f;
     if (offset_ms < 0 || offset_ms >= length_ms) return HLIB_ROLE_NONE;
     // Both sides of a cut work out the same half length, so the progress meets in the middle.
-    const auto half = [length_ms](long long other) {
-        return std::max<long long>(1, std::min({static_cast<long long>(HLIB_BETWEEN_HALF_MS), length_ms / 2, other / 2}));
+    // The slicer keeps Voltrix's speed.
+    const auto half = [length_ms](int fx, long long other) {
+        const long long full = fx == HLIB_FX_SLICER ? hlib_transition_default_ms(fx) / 2 : HLIB_BETWEEN_HALF_MS;
+        return std::max<long long>(1, std::min({full, length_ms / 2, other / 2}));
     };
     const auto run = [&](int role, int fx, float p) {
         *effect = fx;
@@ -241,11 +259,11 @@ int hlib_transition_at(long long offset_ms, long long length_ms, int between, lo
         return role;
     };
     if (between != HLIB_FX_NONE) {
-        const long long h = half(prev_length_ms);
+        const long long h = half(between, prev_length_ms);
         if (offset_ms < h) return run(HLIB_ROLE_BETWEEN, between, 0.5f + 0.5f * offset_ms / h);
     }
     if (next != HLIB_FX_NONE) {
-        const long long h = half(next_length_ms);
+        const long long h = half(next, next_length_ms);
         if (offset_ms >= length_ms - h) {
             return run(HLIB_ROLE_BETWEEN_NEXT, next, 0.5f * (offset_ms - (length_ms - h)) / h);
         }
@@ -275,6 +293,9 @@ const char *hlib_transition_icon(int effect, int filled) {
     case HLIB_FX_BLACKHOLE: // the event horizon with its tilted accretion ring
         return filled ? "M12 7.8 A4.2 4.2 0 1 0 12 16.2 A4.2 4.2 0 1 0 12 7.8 Z"
                       : "M6.2 9.2 C3.6 10.8 2.2 12.600 2.8 13.800 C3.800 16 9 15.800 14.300 13.400 C19.600 11 22.700 7.600 21.700 5.800 C21.100 4.600 19 4.500 16.500 5.200 M12 3.5 A8.500 8.500 0 0 0 4.200 8.500 M12 20.500 A8.500 8.500 0 0 0 19.800 15.500";
+    case HLIB_FX_SLICER: // two crossing slashes with a flare and sparks
+        return filled ? "M12 8.5 L13.4 10.6 L15.5 12 L13.4 13.4 L12 15.5 L10.6 13.4 L8.5 12 L10.6 10.6 Z"
+                      : "M3 7.5 L21 16.5 M5 20 L19 4 M10.5 4 V4.1 M20.5 10 V10.1 M3.5 14.5 V14.6 M14 20 V20.1";
     default: // two pictures meeting
         return filled ? "M4 6 L11 12 L4 18 Z" : "M20 6 L13 12 L20 18 Z M12 4 V20";
     }

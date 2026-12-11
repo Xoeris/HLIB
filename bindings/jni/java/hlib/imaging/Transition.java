@@ -2,7 +2,7 @@ package hlib.imaging;
 
 /** HLIB.Imaging.Transition: video and layer transitions, shared with the desktop. */
 public final class Transition {
-    public static final int NONE = 0, FADE = 1, SLIDE = 2, BLUR = 3, ZOOM = 4, BLACKHOLE = 5;
+    public static final int NONE = 0, FADE = 1, SLIDE = 2, BLUR = 3, ZOOM = 4, BLACKHOLE = 5, SLICER = 6;
     public static final int ROLE_NONE = 0, ROLE_BETWEEN = 1, ROLE_IN = 2, ROLE_OUT = 3, ROLE_BETWEEN_NEXT = 4;
     public static final int UNIFORMS = 10;
 

@@ -18,7 +18,8 @@ enum {
     HLIB_FX_SLIDE = 2,
     HLIB_FX_BLUR = 3,
     HLIB_FX_ZOOM = 4,
-    HLIB_FX_BLACKHOLE = 5
+    HLIB_FX_BLACKHOLE = 5,
+    HLIB_FX_SLICER = 6
 };
 
 /* Which of an item's three effects is running. */
