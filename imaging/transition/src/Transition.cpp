@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <initializer_list>
 #include <string>
 
 namespace {
@@ -224,25 +225,59 @@ void hlib_transition_uniforms(int effect, float progress, float width, float hei
     out[9] = 0.0f;
 }
 
-int hlib_transition_at(long long offset_ms, long long length_ms, int between, int between_ms, int in, int in_ms,
-                       int out, int out_ms, int *effect, float *progress) {
+int hlib_transition_at(long long offset_ms, long long length_ms, int between, long long prev_length_ms, int in,
+                       int in_ms, int out, int out_ms, int next, long long next_length_ms, int *effect,
+                       float *progress) {
     *effect = HLIB_FX_NONE;
     *progress = 0.0f;
     if (offset_ms < 0 || offset_ms >= length_ms) return HLIB_ROLE_NONE;
-    const int first = between != HLIB_FX_NONE ? between : in;
-    const long long first_ms = std::min<long long>(between != HLIB_FX_NONE ? between_ms : in_ms, length_ms);
-    if (first != HLIB_FX_NONE && offset_ms < first_ms) {
-        *effect = first;
-        *progress = static_cast<float>(offset_ms) / static_cast<float>(first_ms);
-        return between != HLIB_FX_NONE ? HLIB_ROLE_BETWEEN : HLIB_ROLE_IN;
+    // Both sides of a cut work out the same half length, so the progress meets in the middle.
+    const auto half = [length_ms](long long other) {
+        return std::max<long long>(1, std::min({static_cast<long long>(HLIB_BETWEEN_HALF_MS), length_ms / 2, other / 2}));
+    };
+    const auto run = [&](int role, int fx, float p) {
+        *effect = fx;
+        *progress = p;
+        return role;
+    };
+    if (between != HLIB_FX_NONE) {
+        const long long h = half(prev_length_ms);
+        if (offset_ms < h) return run(HLIB_ROLE_BETWEEN, between, 0.5f + 0.5f * offset_ms / h);
+    }
+    if (next != HLIB_FX_NONE) {
+        const long long h = half(next_length_ms);
+        if (offset_ms >= length_ms - h) {
+            return run(HLIB_ROLE_BETWEEN_NEXT, next, 0.5f * (offset_ms - (length_ms - h)) / h);
+        }
+    }
+    const long long first_ms = std::min<long long>(in_ms, length_ms);
+    if (between == HLIB_FX_NONE && in != HLIB_FX_NONE && offset_ms < first_ms) {
+        return run(HLIB_ROLE_IN, in, static_cast<float>(offset_ms) / first_ms);
     }
     const long long last_ms = std::min<long long>(out_ms, length_ms);
-    if (out != HLIB_FX_NONE && last_ms > 0 && offset_ms >= length_ms - last_ms) {
-        *effect = out;
-        *progress = static_cast<float>(offset_ms - (length_ms - last_ms)) / static_cast<float>(last_ms);
-        return HLIB_ROLE_OUT;
+    if (next == HLIB_FX_NONE && out != HLIB_FX_NONE && last_ms > 0 && offset_ms >= length_ms - last_ms) {
+        return run(HLIB_ROLE_OUT, out, static_cast<float>(offset_ms - (length_ms - last_ms)) / last_ms);
     }
     return HLIB_ROLE_NONE;
+}
+
+const char *hlib_transition_icon(int effect, int filled) {
+    switch (effect) {
+    case HLIB_FX_FADE: // a circle, half solid
+        return filled ? "M12 4 A8 8 0 0 1 12 20 Z" : "M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4 Z";
+    case HLIB_FX_SLIDE: // a frame pushed in by an arrow
+        return filled ? "" : "M14 5 H20 V19 H14 M3 12 H13 M9 8 L13 12 L9 16";
+    case HLIB_FX_BLUR: // a drop of focus breaking into dots
+        return filled ? "M12 8.5 A3.5 3.5 0 1 0 12 15.5 A3.5 3.5 0 1 0 12 8.5 Z"
+                      : "M12 3.5 V3.6 M12 20.4 V20.5 M3.5 12 H3.6 M20.4 12 H20.5 M6 6 H6.1 M18 6 H18.1 M6 18 H6.1 M18 18 H18.1";
+    case HLIB_FX_ZOOM: // corners opening outward around a frame
+        return filled ? "" : "M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15 M9 9 H15 V15 H9 Z";
+    case HLIB_FX_BLACKHOLE: // the event horizon with its tilted accretion ring
+        return filled ? "M12 7.8 A4.2 4.2 0 1 0 12 16.2 A4.2 4.2 0 1 0 12 7.8 Z"
+                      : "M6.2 9.2 C3.6 10.8 2.2 12.600 2.8 13.800 C3.800 16 9 15.800 14.300 13.400 C19.600 11 22.700 7.600 21.700 5.800 C21.100 4.600 19 4.500 16.500 5.200 M12 3.5 A8.500 8.500 0 0 0 4.200 8.500 M12 20.500 A8.500 8.500 0 0 0 19.800 15.500";
+    default: // two pictures meeting
+        return filled ? "M4 6 L11 12 L4 18 Z" : "M20 6 L13 12 L20 18 Z M12 4 V20";
+    }
 }
 
 } // extern "C"

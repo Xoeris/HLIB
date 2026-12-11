@@ -25,14 +25,20 @@ JNIEXPORT void JNICALL Java_hlib_imaging_Transition_uniforms(JNIEnv *env, jclass
 }
 
 JNIEXPORT jint JNICALL Java_hlib_imaging_Transition_at(JNIEnv *env, jclass, jlong offset, jlong length,
-                                                          jint between, jint betweenMs, jint in, jint inMs,
-                                                          jint out, jint outMs, jfloatArray result) {
+                                                       jint between, jlong prevLength, jint in, jint inMs,
+                                                       jint out, jint outMs, jint next, jlong nextLength,
+                                                       jfloatArray result) {
     int effect = 0;
     float progress = 0;
-    const int role = hlib_transition_at(offset, length, between, betweenMs, in, inMs, out, outMs, &effect, &progress);
+    const int role = hlib_transition_at(offset, length, between, prevLength, in, inMs, out, outMs, next, nextLength,
+                                        &effect, &progress);
     const float values[2] = {static_cast<float>(effect), progress};
     env->SetFloatArrayRegion(result, 0, 2, values);
     return role;
+}
+
+JNIEXPORT jstring JNICALL Java_hlib_imaging_Transition_icon(JNIEnv *env, jclass, jint effect, jboolean filled) {
+    return env->NewStringUTF(hlib_transition_icon(effect, filled ? 1 : 0));
 }
 
 }
