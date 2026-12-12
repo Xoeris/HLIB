@@ -1,6 +1,7 @@
 add_library(HLIBAudio STATIC
   src/Pcm.cpp
   src/TimeStretch.cpp
+  src/Voice.cpp
 )
 add_library(HLIB::Audio ALIAS HLIBAudio)
 target_include_directories(HLIBAudio
