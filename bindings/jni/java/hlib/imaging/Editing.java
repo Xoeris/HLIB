@@ -33,6 +33,16 @@ public final class Editing {
     /** How many numbers make an adjustment: brightness, contrast, saturation, temperature, tint, hue, fade, sepia. */
     public static final int ADJUSTMENTS = 8;
 
+    public static native int aspectCount();
+
+    public static native String aspectName(int index);
+
+    /** Width / height; 0 for "Original". */
+    public static native float aspectRatio(int index);
+
+    /** Even size for any ratio, the shorter side being [shortSide]. */
+    public static native int[] sizeFor(int shortSide, float ratio);
+
     public static native String adjustName(int which);
 
     /** {lowest, highest}. */

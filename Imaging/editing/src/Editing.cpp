@@ -51,6 +51,23 @@ void hlib_export_size(int short_side, int portrait, int size[2]) {
     size[1] = portrait ? long_side : short_side;
 }
 
+namespace {
+struct Aspect { const char *name; float ratio; };
+const Aspect kAspects[] = {{"Original", 0}, {"9:16", 9.f / 16}, {"16:9", 16.f / 9}, {"1:1", 1}, {"4:3", 4.f / 3},
+                           {"3:4", 3.f / 4}, {"21:9", 21.f / 9}, {"2:1", 2}, {"2.35:1", 2.35f}, {"1.85:1", 1.85f}};
+}
+
+int hlib_aspect_count(void) { return static_cast<int>(sizeof(kAspects) / sizeof(kAspects[0])); }
+const char *hlib_aspect_name(int i) { return kAspects[i < 0 || i >= hlib_aspect_count() ? 0 : i].name; }
+float hlib_aspect_ratio(int i) { return kAspects[i < 0 || i >= hlib_aspect_count() ? 0 : i].ratio; }
+
+void hlib_export_size_ratio(int short_side, float ratio, int size[2]) {
+    if (ratio <= 0) ratio = 16.f / 9;
+    const int long_side = static_cast<int>(short_side * (ratio >= 1 ? ratio : 1 / ratio) + 1) / 2 * 2;
+    size[0] = ratio >= 1 ? long_side : short_side;
+    size[1] = ratio >= 1 ? short_side : long_side;
+}
+
 int hlib_export_recommended_mbps_step(int short_side, int frame_rate) {
     const int step = short_side <= 480 ? 0 : short_side <= 720 ? 1 : short_side <= 1440 ? 2 : 3;
     return step_of(step + (frame_rate > 30 || short_side == 1440 ? 1 : 0));
