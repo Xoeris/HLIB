@@ -111,6 +111,36 @@ JNIEXPORT jfloatArray JNICALL Java_hlib_imaging_Editing_filterValues(JNIEnv *env
     return result;
 }
 
+JNIEXPORT jfloat JNICALL Java_hlib_imaging_Editing_videoMean(JNIEnv *env, jclass, jbyteArray frame, jint w, jint h) {
+    auto *f = static_cast<unsigned char *>(env->GetPrimitiveArrayCritical(frame, nullptr));
+    float m = f ? hlib_video_mean_luma(f, w, h) : 0.f;
+    if (f) env->ReleasePrimitiveArrayCritical(frame, f, JNI_ABORT);
+    return m;
+}
+
+JNIEXPORT jfloatArray JNICALL Java_hlib_imaging_Editing_videoMotion(JNIEnv *env, jclass, jbyteArray prev, jbyteArray cur,
+                                                                    jint w, jint h) {
+    float out[2] = {0, 0};
+    auto *a = static_cast<unsigned char *>(env->GetPrimitiveArrayCritical(prev, nullptr));
+    auto *b = static_cast<unsigned char *>(env->GetPrimitiveArrayCritical(cur, nullptr));
+    if (a && b) hlib_video_motion(a, b, w, h, out);
+    if (b) env->ReleasePrimitiveArrayCritical(cur, b, JNI_ABORT);
+    if (a) env->ReleasePrimitiveArrayCritical(prev, a, JNI_ABORT);
+    jfloatArray result = env->NewFloatArray(2);
+    env->SetFloatArrayRegion(result, 0, 2, out);
+    return result;
+}
+
+JNIEXPORT void JNICALL Java_hlib_imaging_Editing_videoTransform(JNIEnv *env, jclass, jbyteArray src, jbyteArray dst,
+                                                                jint w, jint h, jfloat dx, jfloat dy, jfloat zoom,
+                                                                jfloat gain) {
+    auto *s = static_cast<unsigned char *>(env->GetPrimitiveArrayCritical(src, nullptr));
+    auto *d = static_cast<unsigned char *>(env->GetPrimitiveArrayCritical(dst, nullptr));
+    if (s && d) hlib_video_transform(s, d, w, h, dx, dy, zoom, gain);
+    if (d) env->ReleasePrimitiveArrayCritical(dst, d, 0);
+    if (s) env->ReleasePrimitiveArrayCritical(src, s, JNI_ABORT);
+}
+
 JNIEXPORT jstring JNICALL Java_hlib_imaging_Editing_scaleGlsl(JNIEnv *env, jclass) {
     return env->NewStringUTF(hlib_scale_glsl());
 }

@@ -83,6 +83,17 @@ HLIB_EDITING_API int hlib_mask_count(void);
 HLIB_EDITING_API const char *hlib_mask_name(int kind);
 
 /*
+ * Video repair on packed I420 frames (w*h luma, then w/2*h/2 U and V; w and h even).
+ * mean_luma: average luma 0..255.
+ * motion: where `cur` sits relative to `prev` as {dx, dy} in pixels, by block matching on a quarter-size copy.
+ * transform: dst(p) = src(zoom about the centre, moved by -dx,-dy); luma is multiplied by gain. Edges clamp.
+ */
+HLIB_EDITING_API float hlib_video_mean_luma(const unsigned char *frame, int w, int h);
+HLIB_EDITING_API void hlib_video_motion(const unsigned char *prev, const unsigned char *cur, int w, int h, float out[2]);
+HLIB_EDITING_API void hlib_video_transform(const unsigned char *src, unsigned char *dst, int w, int h, float dx, float dy,
+                                           float zoom, float gain);
+
+/*
  * Combo animations: a movement that loops for as long as a clip is on screen. out = {dx, dy, scale multiplier,
  * extra clockwise degrees, opacity multiplier}; dx and dy are fractions of the canvas. Kind 0 changes nothing.
  */

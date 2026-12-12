@@ -36,6 +36,14 @@ public final class Editing {
     /** The shared look shader body; see HLIB's Look.cpp for what the host defines above it. */
     public static native String lookGlsl();
 
+    /** Video repair on packed I420 frames: average luma, motion of cur against prev, and a shifted/zoomed/gained copy. */
+    public static native float videoMean(byte[] frame, int w, int h);
+
+    public static native float[] videoMotion(byte[] prev, byte[] cur, int w, int h);
+
+    public static native void videoTransform(byte[] src, byte[] dst, int w, int h, float dx, float dy, float zoom,
+                                             float gain);
+
     public static native int comboCount();
 
     public static native String comboName(int kind);
