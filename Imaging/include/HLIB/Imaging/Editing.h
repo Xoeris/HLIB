@@ -45,6 +45,26 @@ HLIB_EDITING_API long long hlib_export_bytes(long long duration_ms, int mbps);
  */
 HLIB_EDITING_API const char *hlib_scale_glsl(void);
 
+/*
+ * Colour adjustment. An adjustment is HLIB_ADJUST_COUNT numbers, each from the range below; 0 changes nothing (fade and
+ * sepia start at 0 too). The result is one 4x5 colour matrix, rows being red, green, blue and alpha, columns red, green,
+ * blue, alpha and an offset, all in 0..1 units: a view takes it as a ColorMatrix (offset times 255), a shader as a
+ * mat3 and a vec3.
+ */
+#define HLIB_ADJUST_COUNT 8
+enum { HLIB_ADJUST_BRIGHTNESS, HLIB_ADJUST_CONTRAST, HLIB_ADJUST_SATURATION, HLIB_ADJUST_TEMPERATURE,
+       HLIB_ADJUST_TINT, HLIB_ADJUST_HUE, HLIB_ADJUST_FADE, HLIB_ADJUST_SEPIA };
+
+HLIB_EDITING_API const char *hlib_adjust_name(int which);
+/* range = {lowest, highest}. */
+HLIB_EDITING_API void hlib_adjust_range(int which, float range[2]);
+HLIB_EDITING_API void hlib_adjust_matrix(const float values[HLIB_ADJUST_COUNT], float matrix[20]);
+
+/* Looks: filter 0 is "Original". Strength 0..1 blends from no change to the full look. */
+HLIB_EDITING_API int hlib_filter_count(void);
+HLIB_EDITING_API const char *hlib_filter_name(int filter);
+HLIB_EDITING_API void hlib_filter_values(int filter, float strength, float values[HLIB_ADJUST_COUNT]);
+
 #ifdef __cplusplus
 }
 #endif
