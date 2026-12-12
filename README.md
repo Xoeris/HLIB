@@ -91,7 +91,7 @@ form, then code generation.
   shader meant for a weak GPU fails at compile time instead of on the device.
 - Diagnostics are `file:line:col: error: message`, collected rather than thrown, so one run reports every problem.
 
-The `hslc` command-line tool in `engine/Tools/HShaderCompiler` wraps the same entry point. The language is specified in
+The `hslc` command-line tool in `Engine/Tools/HShaderCompiler` wraps the same entry point. The language is specified in
 HENGINE's `Documentation/HSL-1.1.md`.
 
 ### RHI
@@ -161,7 +161,7 @@ refuses a mismatch. Bindings sit on top: `bindings/jni` (Java), `bindings/dotnet
 
 ## Architecture and flows
 
-The diagrams follow the code under `engine/`, `codeeditor*`, `imaging/` and `bindings/c`.
+The diagrams follow the code under `Engine/`, `CodeEditor*`, `Imaging/` and `bindings/c`.
 
 ### Module dependencies
 
@@ -349,9 +349,9 @@ must not appear in a public repository, and it exits with a non-zero status if i
 
 | Path | Contents |
 |---|---|
-| `engine/Core`, `RHI`, `Shaders`, `Scene`, `API`, `Rendering` | HLIB.Engine modules, one static library each |
-| `engine/Tools/HShaderCompiler` | the `hslc` command-line compiler |
-| `engine/Tests` | engine unit and conformance tests |
+| `Engine/Core`, `RHI`, `Shaders`, `Scene`, `API`, `Rendering` | HLIB.Engine modules, one static library each |
+| `Engine/Tools/HShaderCompiler` | the `hslc` command-line compiler |
+| `Engine/Tests` | engine unit and conformance tests |
 | `codeeditor` | editor core: document, features, tests |
 | `codeeditor-lsp`, `codeeditor-xesc`, `codeeditor-electric` | optional editor modules |
 | `bindings/c` | public C headers and the ABI implementation |
