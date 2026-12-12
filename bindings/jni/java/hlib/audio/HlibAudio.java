@@ -64,6 +64,27 @@ public final class HlibAudio {
         nativeMixAdd(bus, busOffset, src, srcOffset, count, gain);
     }
 
+    private static native void nativeVoice(int mode, float[] state, short[] pcm, int count);
+
+    private static native int nativeVoiceCount();
+
+    private static native String nativeVoiceName(int mode);
+
+    public static final int VOICE_STATE = 16;
+
+    /** Voice tools (1 reduce noise, 2 enhance, 3 loudness, 4 isolate) applied in place to stereo samples. */
+    public static void voice(int mode, float[] state, short[] pcm, int count) {
+        nativeVoice(mode, state, pcm, count);
+    }
+
+    public static int voiceCount() {
+        return nativeVoiceCount();
+    }
+
+    public static String voiceName(int mode) {
+        return nativeVoiceName(mode);
+    }
+
     /** Converts the bus to 16-bit with a soft limiter. */
     public static void limit(float[] bus, short[] out, int count) {
         nativeLimit(bus, out, count);

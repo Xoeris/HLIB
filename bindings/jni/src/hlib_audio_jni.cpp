@@ -5,6 +5,7 @@
 
 #include "HLIB/Audio/Pcm.hpp"
 #include "HLIB/Audio/TimeStretch.hpp"
+#include "HLIB/Audio/Voice.hpp"
 
 namespace {
 struct Handle {
@@ -82,6 +83,23 @@ JNIEXPORT void JNICALL Java_hlib_audio_HlibAudio_nativeMixAdd(JNIEnv* env, jclas
                             static_cast<std::size_t>(count), gain);
     if (s) env->ReleasePrimitiveArrayCritical(src, s, JNI_ABORT);
     if (b) env->ReleasePrimitiveArrayCritical(bus, b, 0);
+}
+
+JNIEXPORT void JNICALL Java_hlib_audio_HlibAudio_nativeVoice(JNIEnv* env, jclass, jint mode, jfloatArray state,
+                                                             jshortArray pcm, jint count) {
+    if (!inRange(env, pcm, 0, count) || env->GetArrayLength(state) < static_cast<jsize>(HLIB::Audio::kVoiceStateSize))
+        return;
+    auto* st = static_cast<jfloat*>(env->GetPrimitiveArrayCritical(state, nullptr));
+    auto* s = static_cast<jshort*>(env->GetPrimitiveArrayCritical(pcm, nullptr));
+    if (st && s) HLIB::Audio::voiceProcess(mode, st, reinterpret_cast<std::int16_t*>(s), static_cast<std::size_t>(count));
+    if (s) env->ReleasePrimitiveArrayCritical(pcm, s, 0);
+    if (st) env->ReleasePrimitiveArrayCritical(state, st, 0);
+}
+
+JNIEXPORT jint JNICALL Java_hlib_audio_HlibAudio_nativeVoiceCount(JNIEnv*, jclass) { return HLIB::Audio::voiceCount(); }
+
+JNIEXPORT jstring JNICALL Java_hlib_audio_HlibAudio_nativeVoiceName(JNIEnv* env, jclass, jint mode) {
+    return env->NewStringUTF(HLIB::Audio::voiceName(mode));
 }
 
 JNIEXPORT void JNICALL Java_hlib_audio_HlibAudio_nativeLimit(JNIEnv* env, jclass, jfloatArray bus, jshortArray out,
