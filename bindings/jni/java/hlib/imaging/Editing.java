@@ -33,6 +33,23 @@ public final class Editing {
     /** How many numbers make an adjustment: brightness, contrast, saturation, temperature, tint, hue, fade, sepia. */
     public static final int ADJUSTMENTS = 8;
 
+    /** The shared look shader body; see HLIB's Look.cpp for what the host defines above it. */
+    public static native String lookGlsl();
+
+    public static native int comboCount();
+
+    public static native String comboName(int kind);
+
+    /** {dx, dy, scale multiplier, extra degrees, opacity multiplier} [ms] into a looping combo animation. */
+    public static native float[] comboAt(int kind, long ms);
+
+    /** Numbers in a look: mask kind, feather, invert, size, x, y, turn, sharpen, denoise, motion blur. */
+    public static final int LOOK = 10;
+
+    public static native int maskCount();
+
+    public static native String maskName(int kind);
+
     public static native int aspectCount();
 
     public static native String aspectName(int index);

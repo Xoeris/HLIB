@@ -61,6 +61,12 @@ int main() {
     for (float v : look) CHECK(v == 0);
     hlib_filter_values(10, 0.5f, look);
     CHECK(std::fabs(look[HLIB_ADJUST_SATURATION] + 0.5f) < 1e-6f);
+    float combo[5];
+    hlib_combo_at(0, 1234, combo);
+    CHECK(combo[0] == 0 && combo[2] == 1 && combo[4] == 1);
+    hlib_combo_at(1, 1000, combo);
+    CHECK(std::fabs(combo[3] - 90.f) < 1e-3f);
+    CHECK(hlib_combo_count() >= 6 && hlib_mask_count() == 6);
     std::printf("editing tests passed\n");
     return 0;
 }
