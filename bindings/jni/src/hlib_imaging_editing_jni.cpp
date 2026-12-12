@@ -27,6 +27,30 @@ JNIEXPORT jintArray JNICALL Java_hlib_imaging_Editing_size(JNIEnv *env, jclass, 
     return result;
 }
 
+JNIEXPORT jint JNICALL Java_hlib_imaging_Editing_comboCount(JNIEnv *, jclass) { return hlib_combo_count(); }
+
+JNIEXPORT jstring JNICALL Java_hlib_imaging_Editing_comboName(JNIEnv *env, jclass, jint kind) {
+    return env->NewStringUTF(hlib_combo_name(kind));
+}
+
+JNIEXPORT jfloatArray JNICALL Java_hlib_imaging_Editing_comboAt(JNIEnv *env, jclass, jint kind, jlong ms) {
+    float out[5];
+    hlib_combo_at(kind, ms, out);
+    jfloatArray result = env->NewFloatArray(5);
+    env->SetFloatArrayRegion(result, 0, 5, out);
+    return result;
+}
+
+JNIEXPORT jstring JNICALL Java_hlib_imaging_Editing_lookGlsl(JNIEnv *env, jclass) {
+    return env->NewStringUTF(hlib_look_glsl());
+}
+
+JNIEXPORT jint JNICALL Java_hlib_imaging_Editing_maskCount(JNIEnv *, jclass) { return hlib_mask_count(); }
+
+JNIEXPORT jstring JNICALL Java_hlib_imaging_Editing_maskName(JNIEnv *env, jclass, jint kind) {
+    return env->NewStringUTF(hlib_mask_name(kind));
+}
+
 JNIEXPORT jint JNICALL Java_hlib_imaging_Editing_aspectCount(JNIEnv *, jclass) { return hlib_aspect_count(); }
 
 JNIEXPORT jstring JNICALL Java_hlib_imaging_Editing_aspectName(JNIEnv *env, jclass, jint i) {

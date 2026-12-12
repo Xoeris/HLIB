@@ -71,6 +71,25 @@ HLIB_EDITING_API int hlib_filter_count(void);
 HLIB_EDITING_API const char *hlib_filter_name(int filter);
 HLIB_EDITING_API void hlib_filter_values(int filter, float strength, float values[HLIB_ADJUST_COUNT]);
 
+/*
+ * The look shader: masks, sharpen, denoise, motion blur and the colour matrix in one function, `vec4 lookApply(vec2 d)`,
+ * shared by the GPU exporter and the preview so both show the same picture. See Look.cpp for what the host defines.
+ * A look is HLIB_LOOK_COUNT numbers: mask kind, feather 0..1, invert 0/1, size 0..1, mask x, mask y (0..1 across the
+ * frame), turn (0..1 of a full turn), sharpen 0..1, denoise 0..1, motion blur 0..1.
+ */
+#define HLIB_LOOK_COUNT 10
+HLIB_EDITING_API const char *hlib_look_glsl(void);
+HLIB_EDITING_API int hlib_mask_count(void);
+HLIB_EDITING_API const char *hlib_mask_name(int kind);
+
+/*
+ * Combo animations: a movement that loops for as long as a clip is on screen. out = {dx, dy, scale multiplier,
+ * extra clockwise degrees, opacity multiplier}; dx and dy are fractions of the canvas. Kind 0 changes nothing.
+ */
+HLIB_EDITING_API int hlib_combo_count(void);
+HLIB_EDITING_API const char *hlib_combo_name(int kind);
+HLIB_EDITING_API void hlib_combo_at(int kind, long long ms, float out[5]);
+
 #ifdef __cplusplus
 }
 #endif

@@ -1,5 +1,5 @@
 # HLIB.Imaging.Editing: timeline trimming and export settings. No other dependencies.
-add_library(HLIBImagingEditing STATIC src/Editing.cpp src/Adjust.cpp)
+add_library(HLIBImagingEditing STATIC src/Editing.cpp src/Adjust.cpp src/Look.cpp)
 add_library(HLIB::ImagingEditing ALIAS HLIBImagingEditing)
 target_include_directories(HLIBImagingEditing
   PUBLIC
@@ -8,7 +8,7 @@ target_include_directories(HLIBImagingEditing
 )
 
 # C ABI for .NET.
-add_library(hlib_imaging_editing SHARED src/Editing.cpp src/Adjust.cpp)
+add_library(hlib_imaging_editing SHARED src/Editing.cpp src/Adjust.cpp src/Look.cpp)
 target_include_directories(hlib_imaging_editing PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../include)
 
 if(HLIB_BUILD_TESTS)
