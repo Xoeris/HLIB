@@ -34,6 +34,12 @@ HLIB_EDITING_API int hlib_export_mbps(int step);
 
 /* The 16:9 frame (9:16 when portrait) with that short side; both sides even. size = {width, height}. */
 HLIB_EDITING_API void hlib_export_size(int short_side, int portrait, int size[2]);
+/* Canvas shapes: index 0 is "Original" (ratio 0, meaning that of the first clip). ratio is width / height. */
+HLIB_EDITING_API int hlib_aspect_count(void);
+HLIB_EDITING_API const char *hlib_aspect_name(int index);
+HLIB_EDITING_API float hlib_aspect_ratio(int index);
+/* Even pixel size for any width / height ratio: the shorter side is short_side. */
+HLIB_EDITING_API void hlib_export_size_ratio(int short_side, float ratio, int size[2]);
 /* The bitrate step that suits a resolution and frame rate. */
 HLIB_EDITING_API int hlib_export_recommended_mbps_step(int short_side, int frame_rate);
 /* Expected file size with 192 kbit/s sound. */

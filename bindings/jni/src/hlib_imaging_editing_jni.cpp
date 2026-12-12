@@ -27,6 +27,23 @@ JNIEXPORT jintArray JNICALL Java_hlib_imaging_Editing_size(JNIEnv *env, jclass, 
     return result;
 }
 
+JNIEXPORT jint JNICALL Java_hlib_imaging_Editing_aspectCount(JNIEnv *, jclass) { return hlib_aspect_count(); }
+
+JNIEXPORT jstring JNICALL Java_hlib_imaging_Editing_aspectName(JNIEnv *env, jclass, jint i) {
+    return env->NewStringUTF(hlib_aspect_name(i));
+}
+
+JNIEXPORT jfloat JNICALL Java_hlib_imaging_Editing_aspectRatio(JNIEnv *, jclass, jint i) { return hlib_aspect_ratio(i); }
+
+JNIEXPORT jintArray JNICALL Java_hlib_imaging_Editing_sizeFor(JNIEnv *env, jclass, jint shortSide, jfloat ratio) {
+    int size[2];
+    hlib_export_size_ratio(shortSide, ratio, size);
+    const jint values[2] = {size[0], size[1]};
+    jintArray result = env->NewIntArray(2);
+    env->SetIntArrayRegion(result, 0, 2, values);
+    return result;
+}
+
 JNIEXPORT jint JNICALL Java_hlib_imaging_Editing_recommendedMbpsStep(JNIEnv *, jclass, jint shortSide, jint frameRate) {
     return hlib_export_recommended_mbps_step(shortSide, frameRate);
 }
