@@ -29,4 +29,22 @@ public final class Editing {
     public static native long bytes(long durationMs, int mbps);
 
     public static native String scaleGlsl();
+
+    /** How many numbers make an adjustment: brightness, contrast, saturation, temperature, tint, hue, fade, sepia. */
+    public static final int ADJUSTMENTS = 8;
+
+    public static native String adjustName(int which);
+
+    /** {lowest, highest}. */
+    public static native float[] adjustRange(int which);
+
+    /** The 4x5 colour matrix, in 0..1 units, for an adjustment. */
+    public static native float[] adjustMatrix(float[] values);
+
+    public static native int filterCount();
+
+    public static native String filterName(int filter);
+
+    /** The adjustment of a look at a strength from 0 to 1. */
+    public static native float[] filterValues(int filter, float strength);
 }

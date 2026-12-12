@@ -35,6 +35,41 @@ JNIEXPORT jlong JNICALL Java_hlib_imaging_Editing_bytes(JNIEnv *, jclass, jlong 
     return hlib_export_bytes(durationMs, mbps);
 }
 
+JNIEXPORT jstring JNICALL Java_hlib_imaging_Editing_adjustName(JNIEnv *env, jclass, jint which) {
+    return env->NewStringUTF(hlib_adjust_name(which));
+}
+
+JNIEXPORT jfloatArray JNICALL Java_hlib_imaging_Editing_adjustRange(JNIEnv *env, jclass, jint which) {
+    float range[2];
+    hlib_adjust_range(which, range);
+    jfloatArray result = env->NewFloatArray(2);
+    env->SetFloatArrayRegion(result, 0, 2, range);
+    return result;
+}
+
+JNIEXPORT jfloatArray JNICALL Java_hlib_imaging_Editing_adjustMatrix(JNIEnv *env, jclass, jfloatArray values) {
+    float v[HLIB_ADJUST_COUNT], m[20];
+    env->GetFloatArrayRegion(values, 0, HLIB_ADJUST_COUNT, v);
+    hlib_adjust_matrix(v, m);
+    jfloatArray result = env->NewFloatArray(20);
+    env->SetFloatArrayRegion(result, 0, 20, m);
+    return result;
+}
+
+JNIEXPORT jint JNICALL Java_hlib_imaging_Editing_filterCount(JNIEnv *, jclass) { return hlib_filter_count(); }
+
+JNIEXPORT jstring JNICALL Java_hlib_imaging_Editing_filterName(JNIEnv *env, jclass, jint filter) {
+    return env->NewStringUTF(hlib_filter_name(filter));
+}
+
+JNIEXPORT jfloatArray JNICALL Java_hlib_imaging_Editing_filterValues(JNIEnv *env, jclass, jint filter, jfloat strength) {
+    float v[HLIB_ADJUST_COUNT];
+    hlib_filter_values(filter, strength, v);
+    jfloatArray result = env->NewFloatArray(HLIB_ADJUST_COUNT);
+    env->SetFloatArrayRegion(result, 0, HLIB_ADJUST_COUNT, v);
+    return result;
+}
+
 JNIEXPORT jstring JNICALL Java_hlib_imaging_Editing_scaleGlsl(JNIEnv *env, jclass) {
     return env->NewStringUTF(hlib_scale_glsl());
 }
